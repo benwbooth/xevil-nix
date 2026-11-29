@@ -127,8 +127,43 @@
           };
         };
 
+        # OPL3 (YMF262) emulator for MIDI music (libADLMIDI).
+        # Not in nixpkgs; built from upstream release.
+        libadlmidi = pkgs.stdenv.mkDerivation rec {
+          pname = "libADLMIDI";
+          version = "1.6.2.1";
+
+          src = pkgs.fetchFromGitHub {
+            owner = "Wohlstand";
+            repo = "libADLMIDI";
+            rev = "99c5e03a5cf9b4fdf35b53efddb853c96320d50f";
+            hash = "sha256-jymcfwgxBIWizrOyesl+ujIRaSq/yxkCFykWTt0EooM=";
+          };
+
+          nativeBuildInputs = [ pkgs.cmake ];
+
+          cmakeFlags = [
+            "-DlibADLMIDI_SHARED=ON"
+            "-DlibADLMIDI_STATIC=OFF"
+          ];
+
+          # Upstream .pc joins prefix with an absolute libdir,
+          # producing '//nix/...' which fails Nix's .pc check.
+          postInstall = ''
+            substituteInPlace $out/lib/pkgconfig/libADLMIDI.pc \
+              --replace '//nix' '/nix'
+          '';
+
+          meta = with pkgs.lib; {
+            description = "Software MIDI synthesizer with OPL3 emulation";
+            homepage = "https://github.com/Wohlstand/libADLMIDI";
+            license = licenses.gpl3Plus;
+            platforms = platforms.linux;
+          };
+        };
+
         # Modernized fork: benwbooth/xevil modern-qt branch.
-        # Wired: SDL2 audio (SFX/music) + SDL2 gamepad in X11 game loop.
+        # Wired: SDL2 SFX + OPL3-emulated MIDI music + SDL2 gamepad.
         # Qt6 viewport port is scaffolded in qt/ (phase 3); Qt6 is in
         # devShell for next step.
         xevil-sdl = pkgs.stdenv.mkDerivation rec {
@@ -138,8 +173,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "9489b92646e161f138fdb642dd1f5ffdb762a1a3";
-            hash = "sha256-0GZvnw9eDZEtVP6FxIHrhamLCjwcfoKiUiHGr6uPGMA=";
+            rev = "4cd8cab0dde6351f65156cfc141ee8b8e70db28c";
+            hash = "sha256-aI18Cjoifv0ItqcA1QrdVktzzwa+bLVz1zOevvREHAM=";
           };
 
           nativeBuildInputs = [
@@ -155,6 +190,7 @@
             pkgs.libxpm
             pkgs.SDL2
             pkgs.SDL2_mixer
+            libadlmidi
           ];
 
           propagatedBuildInputs = [
@@ -167,7 +203,7 @@
               exec = "xevil-sdl";
               icon = "xevil";
               desktopName = "XEvil (SDL audio/gamepad)";
-              comment = "XEvil with SDL2 SFX/music + gamepad (modern-qt foundation)";
+              comment = "XEvil with SDL2 SFX, OPL3 MIDI music + gamepad (modern-qt)";
               categories = [ "Game" "ActionGame" ];
               keywords = [ "game" "action" "multiplayer" ];
             })
@@ -176,6 +212,7 @@
           cmakeFlags = [
             "-DXEVIL_SDL_AUDIO=ON"
             "-DXEVIL_GAMEPAD=ON"
+            "-DXEVIL_OPL3=ON"
           ];
 
           # Installed by CMake: bin/xevil, bin/xevil-serverping,
@@ -209,9 +246,11 @@
           '';
 
           meta = with pkgs.lib; {
-            description = "XEvil with SDL2 SFX/music + gamepad (modern-qt foundation, Qt6 port scaffolded)";
+            description = "XEvil with SDL2 SFX, OPL3-emulated MIDI music + gamepad (modern-qt foundation, Qt6 port scaffolded)";
             homepage = "https://github.com/benwbooth/xevil";
-            license = licenses.gpl2Only;
+            # Combined work links GPLv3+ OPL3 synth code (xevil itself
+            # is GPL-2.0-or-later per its headers).
+            license = licenses.gpl3Plus;
             maintainers = [ ];
             platforms = platforms.linux;
             mainProgram = "xevil-sdl";
@@ -248,6 +287,7 @@
             pkg-config
             SDL2
             SDL2_mixer
+            libadlmidi
             qt6.qtbase
             qt6.qtmultimedia
             qt6.wrapQtAppsHook
