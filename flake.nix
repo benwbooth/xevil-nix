@@ -128,9 +128,9 @@
         };
 
         # Modernized fork: benwbooth/xevil modern-qt branch.
-        # Foundation: CMake build, SDL2 audio (SFX/music from win32/res),
-        # SDL2 gamepad, Wayland-safe uname + wrapper. Qt6 port is scaffolded
-        # in qt/ (phase 3); Qt6 is in devShell for next step.
+        # Wired: SDL2 audio (SFX/music) + SDL2 gamepad in X11 game loop.
+        # Qt6 viewport port is scaffolded in qt/ (phase 3); Qt6 is in
+        # devShell for next step.
         xevil-sdl = pkgs.stdenv.mkDerivation rec {
           pname = "xevil-sdl";
           version = "2.02r-modern-qt-2026-11-29";
@@ -138,8 +138,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "33305e2d091448177f872276f83a2dac40cdbfe4";
-            hash = "sha256-mcbxlQJD1sYJBSzKHPF7bXDTukorU8PPknfs7JJpMNQ=";
+            rev = "9489b92646e161f138fdb642dd1f5ffdb762a1a3";
+            hash = "sha256-0GZvnw9eDZEtVP6FxIHrhamLCjwcfoKiUiHGr6uPGMA=";
           };
 
           nativeBuildInputs = [
