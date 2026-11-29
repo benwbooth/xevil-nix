@@ -173,8 +173,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "4cd8cab0dde6351f65156cfc141ee8b8e70db28c";
-            hash = "sha256-aI18Cjoifv0ItqcA1QrdVktzzwa+bLVz1zOevvREHAM=";
+            rev = "8df2f9df78fb95414d05eb384aee34f3df61ece8";
+            hash = "sha256-Dmr413g8xu1JGj6I3o1JwvsF/YQlTNw1GqMtf5btnyA=";
           };
 
           nativeBuildInputs = [
