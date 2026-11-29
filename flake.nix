@@ -25,6 +25,11 @@
           ${pkgs.mkfontscale}/bin/mkfontdir
         '';
 
+        # Wayland-safe font-path snippet (single line, no newlines: it is
+        # interpolated mid-command after a trailing backslash).
+        fontWrapSnippet = fontPath:
+          "--run 'if [ -n \"\${DISPLAY:-}\" ]; then ${pkgs.xset}/bin/xset +fp ${fontPath} 2>/dev/null || true; ${pkgs.xset}/bin/xset fp rehash 2>/dev/null || true; fi'";
+
         xevil = pkgs.stdenv.mkDerivation rec {
           pname = "xevil";
           version = "2.02r-unstable-2023-10-28";
@@ -102,13 +107,13 @@
             runHook postInstall
           '';
 
-          # Wrap the binary to ensure the font path is set
+          # Wrap the binary to ensure the font path is set (Wayland-safe:
+          # no-op without DISPLAY, never fails under XWayland/headless).
           postFixup = let
             fontPath = "${xevilFonts}/share/fonts/X11/misc";
           in ''
             makeWrapper $out/bin/.xevil-unwrapped $out/bin/xevil \
-              --run "${pkgs.xset}/bin/xset +fp ${fontPath} 2>/dev/null || true" \
-              --run "${pkgs.xset}/bin/xset fp rehash 2>/dev/null || true" \
+              ${fontWrapSnippet fontPath} \
               --prefix PATH : "${pkgs.coreutils}/bin"
           '';
 
@@ -122,15 +127,112 @@
           };
         };
 
+        # Modernized fork: benwbooth/xevil modern-qt branch.
+        # Foundation: CMake build, SDL2 audio (SFX/music from win32/res),
+        # SDL2 gamepad, Wayland-safe uname + wrapper. Qt6 port is scaffolded
+        # in qt/ (phase 3); Qt6 is in devShell for next step.
+        xevil-sdl = pkgs.stdenv.mkDerivation rec {
+          pname = "xevil-sdl";
+          version = "2.02r-modern-qt-2026-11-29";
+
+          src = pkgs.fetchFromGitHub {
+            owner = "benwbooth";
+            repo = "xevil";
+            rev = "33305e2d091448177f872276f83a2dac40cdbfe4";
+            hash = "sha256-mcbxlQJD1sYJBSzKHPF7bXDTukorU8PPknfs7JJpMNQ=";
+          };
+
+          nativeBuildInputs = [
+            pkgs.cmake
+            pkgs.pkg-config
+            pkgs.makeWrapper
+            pkgs.imagemagick
+            pkgs.copyDesktopItems
+          ];
+
+          buildInputs = [
+            pkgs.libx11
+            pkgs.libxpm
+            pkgs.SDL2
+            pkgs.SDL2_mixer
+          ];
+
+          propagatedBuildInputs = [
+            pkgs.font-misc-misc
+          ];
+
+          desktopItems = [
+            (pkgs.makeDesktopItem {
+              name = "xevil-sdl";
+              exec = "xevil-sdl";
+              icon = "xevil";
+              desktopName = "XEvil (SDL audio/gamepad)";
+              comment = "XEvil with SDL2 SFX/music + gamepad (modern-qt foundation)";
+              categories = [ "Game" "ActionGame" ];
+              keywords = [ "game" "action" "multiplayer" ];
+            })
+          ];
+
+          cmakeFlags = [
+            "-DXEVIL_SDL_AUDIO=ON"
+            "-DXEVIL_GAMEPAD=ON"
+          ];
+
+          # Installed by CMake: bin/xevil, bin/xevil-serverping,
+          # share/xevil/assets/{sounds,music}. Rename bin/xevil -> xevil-sdl
+          # wrapper below; keep serverping name with -sdl suffix.
+          postInstall = ''
+            mkdir -p $out/share/doc/xevil-sdl
+            cp -r ${src}/instructions $out/share/doc/xevil-sdl/ 2>/dev/null || true
+            cp ${src}/assets/SOUNDMAP.md $out/share/doc/xevil-sdl/ 2>/dev/null || true
+            cp ${src}/docs/MODERNIZATION.md $out/share/doc/xevil-sdl/ 2>/dev/null || true
+            cp ${src}/compiling.html $out/share/doc/xevil-sdl/ 2>/dev/null || true
+            cp ${src}/readme.txt $out/share/doc/xevil-sdl/ 2>/dev/null || true
+            for size in 16 32 48 64 128; do
+              mkdir -p $out/share/icons/hicolor/''${size}x''${size}/apps
+              convert ${src}/x11/bitmaps/ui/xevil_icon.xpm -resize ''${size}x''${size} \
+                $out/share/icons/hicolor/''${size}x''${size}/apps/xevil.png
+            done
+            mv $out/bin/xevil $out/bin/.xevil-sdl-unwrapped
+            mv $out/bin/xevil-serverping $out/bin/xevil-sdl-serverping
+          '';
+
+          postFixup = let
+            fontPath = "${xevilFonts}/share/fonts/X11/misc";
+          in ''
+            makeWrapper $out/bin/.xevil-sdl-unwrapped $out/bin/xevil-sdl \
+              ${fontWrapSnippet fontPath} \
+              --set XEVIL_ASSETS "$out/share/xevil/assets" \
+              --prefix PATH : "${pkgs.coreutils}/bin" \
+              --prefix SDL_GAMECONTROLLERCONFIG : "" \
+              --suffix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath [ pkgs.SDL2 pkgs.SDL2_mixer ]}"
+          '';
+
+          meta = with pkgs.lib; {
+            description = "XEvil with SDL2 SFX/music + gamepad (modern-qt foundation, Qt6 port scaffolded)";
+            homepage = "https://github.com/benwbooth/xevil";
+            license = licenses.gpl2Only;
+            maintainers = [ ];
+            platforms = platforms.linux;
+            mainProgram = "xevil-sdl";
+          };
+        };
+
       in {
         packages = {
           default = xevil;
           xevil = xevil;
+          xevil-sdl = xevil-sdl;
         };
 
         apps.default = {
           type = "app";
           program = "${xevil}/bin/xevil";
+        };
+
+        apps.xevil-sdl = {
+          type = "app";
+          program = "${xevil-sdl}/bin/xevil-sdl";
         };
 
         devShells.default = pkgs.mkShell {
@@ -140,7 +242,16 @@
             )
           );
 
-          inputsFrom = [ xevil ];
+          inputsFrom = [ xevil xevil-sdl ];
+          packages = with pkgs; [
+            cmake
+            pkg-config
+            SDL2
+            SDL2_mixer
+            qt6.qtbase
+            qt6.qtmultimedia
+            qt6.wrapQtAppsHook
+          ];
         };
       }
     );
