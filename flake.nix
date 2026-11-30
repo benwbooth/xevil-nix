@@ -177,7 +177,7 @@
             owner = "benwbooth";
             repo = "xevil";
             rev = "2de7bce58ea60a1822d694056a6076a383bb31dc";
-            hash = "sha256-zhcfHRC1AbqX5koKqdf71alZTGvoktlVosCgp7Iuvyg=";
+            hash = "sha256-ulFs0KXtDlSUbyHZmg/Y9auTO6vGydNn2VeVZz7rsvM=";
           };
 
           nativeBuildInputs = [
@@ -268,7 +268,7 @@
             owner = "benwbooth";
             repo = "xevil";
             rev = "2de7bce58ea60a1822d694056a6076a383bb31dc";
-            hash = "sha256-zhcfHRC1AbqX5koKqdf71alZTGvoktlVosCgp7Iuvyg=";
+            hash = "sha256-ulFs0KXtDlSUbyHZmg/Y9auTO6vGydNn2VeVZz7rsvM=";
           };
 
           nativeBuildInputs = [
