@@ -163,7 +163,7 @@
         };
 
         # Modernized fork: benwbooth/xevil modern-qt branch.
-        # Wired: SDL2 SFX + OPL3-emulated MIDI music + SDL2 gamepad.
+        # Wired: SDL3 SFX + OPL3-emulated MIDI music + SDL3 gamepad.
         # Qt6 viewport port is scaffolded in qt/ (phase 3); Qt6 is in
         # devShell for next step.
         xevil-sdl = pkgs.stdenv.mkDerivation rec {
@@ -173,8 +173,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "8df2f9df78fb95414d05eb384aee34f3df61ece8";
-            hash = "sha256-Dmr413g8xu1JGj6I3o1JwvsF/YQlTNw1GqMtf5btnyA=";
+            rev = "88d36c2ccae6d97d0c9487f39dd604bfda843395";
+            hash = "sha256-pJo17758m+73BUBwccZHEoqhPHOXZULjUm8kFyuYwsM=";
           };
 
           nativeBuildInputs = [
@@ -188,8 +188,7 @@
           buildInputs = [
             pkgs.libx11
             pkgs.libxpm
-            pkgs.SDL2
-            pkgs.SDL2_mixer
+            pkgs.sdl3
             libadlmidi
           ];
 
@@ -203,7 +202,7 @@
               exec = "xevil-sdl";
               icon = "xevil";
               desktopName = "XEvil (SDL audio/gamepad)";
-              comment = "XEvil with SDL2 SFX, OPL3 MIDI music + gamepad (modern-qt)";
+              comment = "XEvil with SDL3 SFX, OPL3 MIDI music + gamepad (modern-qt)";
               categories = [ "Game" "ActionGame" ];
               keywords = [ "game" "action" "multiplayer" ];
             })
@@ -242,11 +241,11 @@
               --set XEVIL_ASSETS "$out/share/xevil/assets" \
               --prefix PATH : "${pkgs.coreutils}/bin" \
               --prefix SDL_GAMECONTROLLERCONFIG : "" \
-              --suffix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath [ pkgs.SDL2 pkgs.SDL2_mixer ]}"
+              --suffix LD_LIBRARY_PATH : "${pkgs.lib.makeLibraryPath [ pkgs.sdl3 ]}"
           '';
 
           meta = with pkgs.lib; {
-            description = "XEvil with SDL2 SFX, OPL3-emulated MIDI music + gamepad (X11, modern-qt foundation)";
+            description = "XEvil with SDL3 SFX, OPL3-emulated MIDI music + gamepad (X11, modern-qt foundation)";
             homepage = "https://github.com/benwbooth/xevil";
             # Combined work links GPLv3+ OPL3 synth code (xevil itself
             # is GPL-2.0-or-later per its headers).
@@ -265,8 +264,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "8f31dcc108e8225a575f51f6547a4dcef6a0acf5";
-            hash = "sha256-j7yvPn5WX3uQei8De42ghlLWqZ1tZsoIEtj8nlBLLZ0=";
+            rev = "88d36c2ccae6d97d0c9487f39dd604bfda843395";
+            hash = "sha256-pJo17758m+73BUBwccZHEoqhPHOXZULjUm8kFyuYwsM=";
           };
 
           nativeBuildInputs = [
@@ -280,8 +279,7 @@
           buildInputs = [
             pkgs.qt6.qtbase
             pkgs.qt6.qtwayland
-            pkgs.SDL2
-            pkgs.SDL2_mixer
+            pkgs.sdl3
             libadlmidi
           ];
 
@@ -376,8 +374,7 @@
           packages = with pkgs; [
             cmake
             pkg-config
-            SDL2
-            SDL2_mixer
+            sdl3
             libadlmidi
             qt6.qtbase
             qt6.qtmultimedia
