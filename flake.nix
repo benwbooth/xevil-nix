@@ -176,8 +176,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "59399f8ae7634ff042ce9ab3afd9dca03118232a";
-            hash = "sha256-1qEJsDej30tVwtJWx9fdFXaA2OfpmZhnI394l7egSow=";
+            rev = "11caa740bd0e1ef5af459e58be96d4d22a71429c";
+            hash = "sha256-kZPrQYBQKOFEruS1GO159ogmN//OuN1LYmeKan4JyLE=";
           };
 
           nativeBuildInputs = [
@@ -267,8 +267,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "59399f8ae7634ff042ce9ab3afd9dca03118232a";
-            hash = "sha256-1qEJsDej30tVwtJWx9fdFXaA2OfpmZhnI394l7egSow=";
+            rev = "11caa740bd0e1ef5af459e58be96d4d22a71429c";
+            hash = "sha256-kZPrQYBQKOFEruS1GO159ogmN//OuN1LYmeKan4JyLE=";
           };
 
           nativeBuildInputs = [
