@@ -246,7 +246,7 @@
           '';
 
           meta = with pkgs.lib; {
-            description = "XEvil with SDL2 SFX, OPL3-emulated MIDI music + gamepad (modern-qt foundation, Qt6 port scaffolded)";
+            description = "XEvil with SDL2 SFX, OPL3-emulated MIDI music + gamepad (X11, modern-qt foundation)";
             homepage = "https://github.com/benwbooth/xevil";
             # Combined work links GPLv3+ OPL3 synth code (xevil itself
             # is GPL-2.0-or-later per its headers).
@@ -257,16 +257,107 @@
           };
         };
 
+        # Qt6 frontend: same game, native Wayland (no Xlib in our code).
+        xevil-qt = pkgs.stdenv.mkDerivation rec {
+          pname = "xevil-qt";
+          version = "2.02r-modern-qt-2026-11-30";
+
+          src = pkgs.fetchFromGitHub {
+            owner = "benwbooth";
+            repo = "xevil";
+            rev = "8f31dcc108e8225a575f51f6547a4dcef6a0acf5";
+            hash = "sha256-j7yvPn5WX3uQei8De42ghlLWqZ1tZsoIEtj8nlBLLZ0=";
+          };
+
+          nativeBuildInputs = [
+            pkgs.cmake
+            pkgs.pkg-config
+            pkgs.imagemagick
+            pkgs.copyDesktopItems
+            pkgs.qt6.wrapQtAppsHook
+          ];
+
+          buildInputs = [
+            pkgs.qt6.qtbase
+            pkgs.qt6.qtwayland
+            pkgs.SDL2
+            pkgs.SDL2_mixer
+            libadlmidi
+          ];
+
+          desktopItems = [
+            (pkgs.makeDesktopItem {
+              name = "xevil-qt";
+              exec = "xevil-qt";
+              icon = "xevil";
+              desktopName = "XEvil (Qt, Wayland-native)";
+              comment = "XEvil with Qt6 UI, OPL3 MIDI music + gamepad";
+              categories = [ "Game" "ActionGame" ];
+              keywords = [ "game" "action" "multiplayer" ];
+            })
+          ];
+
+          cmakeFlags = [
+            "-DXEVIL_QT=ON"
+            "-DXEVIL_SDL_AUDIO=ON"
+            "-DXEVIL_GAMEPAD=ON"
+            "-DXEVIL_OPL3=ON"
+          ];
+
+          # Installed by CMake: bin/xevil, bin/xevil-serverping,
+          # share/xevil/assets/{sounds,music}. Rename to xevil-qt before
+          # wrapQtAppsHook wraps the final binary in fixupPhase.
+          postInstall = ''
+            mkdir -p $out/share/doc/xevil-qt
+            cp -r ${src}/instructions $out/share/doc/xevil-qt/ 2>/dev/null || true
+            cp ${src}/assets/SOUNDMAP.md $out/share/doc/xevil-qt/ 2>/dev/null || true
+            cp ${src}/docs/MODERNIZATION.md $out/share/doc/xevil-qt/ 2>/dev/null || true
+            cp ${src}/compiling.html $out/share/doc/xevil-qt/ 2>/dev/null || true
+            cp ${src}/readme.txt $out/share/doc/xevil-qt/ 2>/dev/null || true
+            for size in 16 32 48 64 128; do
+              mkdir -p $out/share/icons/hicolor/''${size}x''${size}/apps
+              convert ${src}/x11/bitmaps/ui/xevil_icon.xpm -resize ''${size}x''${size} \
+                $out/share/icons/hicolor/''${size}x''${size}/apps/xevil.png
+            done
+            mv $out/bin/xevil $out/bin/xevil-qt
+            mv $out/bin/xevil-serverping $out/bin/xevil-qt-serverping
+          '';
+
+          # wrapQtAppsHook sets the Qt plugin paths; add assets dir and
+          # prefer the Wayland platform when a compositor is present
+          # (falls back to X11/XWayland otherwise).
+          qtWrapperArgs = [
+            "--set" "XEVIL_ASSETS" "${placeholder "out"}/share/xevil/assets"
+          ];
+
+          meta = with pkgs.lib; {
+            description = "XEvil with Qt6 UI (Wayland-native), OPL3 MIDI music + gamepad";
+            homepage = "https://github.com/benwbooth/xevil";
+            # Combined work links GPLv3+ OPL3 synth code (xevil itself
+            # is GPL-2.0-or-later per its headers).
+            license = licenses.gpl3Plus;
+            maintainers = [ ];
+            platforms = platforms.linux;
+            mainProgram = "xevil-qt";
+          };
+        };
+
       in {
         packages = {
           default = xevil;
           xevil = xevil;
           xevil-sdl = xevil-sdl;
+          xevil-qt = xevil-qt;
         };
 
         apps.default = {
           type = "app";
           program = "${xevil}/bin/xevil";
+        };
+
+        apps.xevil-qt = {
+          type = "app";
+          program = "${xevil-qt}/bin/xevil-qt";
         };
 
         apps.xevil-sdl = {
