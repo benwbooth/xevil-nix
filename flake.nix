@@ -147,11 +147,14 @@
             "-DlibADLMIDI_STATIC=OFF"
           ];
 
-          # Upstream .pc joins prefix with an absolute libdir,
-          # producing '//nix/...' which fails Nix's .pc check.
+          # Upstream .pc joins prefix with an absolute libdir, producing
+          # a bogus doubled path (${exec_prefix}//nix/store/...). Collapse
+          # then strip the prefix so both dirs are plain absolute paths.
           postInstall = ''
             substituteInPlace $out/lib/pkgconfig/libADLMIDI.pc \
-              --replace '//nix' '/nix'
+              --replace '//nix' '/nix' \
+              --replace-fail 'libdir=''${exec_prefix}/nix' 'libdir=/nix' \
+              --replace-fail 'includedir=''${prefix}/nix' 'includedir=/nix'
           '';
 
           meta = with pkgs.lib; {
@@ -173,8 +176,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "2e63b07a6812f8a12000e803a2fa24e9a1edf0ad";
-            hash = "sha256-u4F1UnUei3l8+uMCkfi7r8QbWoTpkfaqLFFoGhOpN/8=";
+            rev = "2de7bce58ea60a1822d694056a6076a383bb31dc";
+            hash = "sha256-zhcfHRC1AbqX5koKqdf71alZTGvoktlVosCgp7Iuvyg=";
           };
 
           nativeBuildInputs = [
@@ -264,8 +267,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "benwbooth";
             repo = "xevil";
-            rev = "2e63b07a6812f8a12000e803a2fa24e9a1edf0ad";
-            hash = "sha256-u4F1UnUei3l8+uMCkfi7r8QbWoTpkfaqLFFoGhOpN/8=";
+            rev = "2de7bce58ea60a1822d694056a6076a383bb31dc";
+            hash = "sha256-zhcfHRC1AbqX5koKqdf71alZTGvoktlVosCgp7Iuvyg=";
           };
 
           nativeBuildInputs = [
